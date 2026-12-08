@@ -580,3 +580,49 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 ;
+
+/* FZ-SEOIMG-START: настоящие <img> с названием диска в окне товара (поиск Google по картинкам) */
+(function(){
+  var SLIDES='.js-store-product .t-slds__bgimg,.t-store__product-popup .t-slds__bgimg';
+  function bigSrc(u){
+    var m=/^(?:https?:)?\/\/static\.(tildacdn\.[a-z]+)\/([^\/?]+)\/([^\/?]+\.(?:jpe?g|png|webp))$/i.exec(u);
+    return m?'https://optim.'+m[1]+'/'+m[2]+'/-/resize/900x/-/format/webp/'+m[3]:u;
+  }
+  function nameOf(el){
+    var box=el.closest('.js-store-product')||el.closest('.t-store__product-popup');
+    var n=box&&box.querySelector('.js-store-prod-name,.js-product-name');
+    return n?n.textContent.replace(/\s+/g,' ').trim():'';
+  }
+  function put(el){
+    if(el.closest('.t-slds__thumbsbullet'))return;
+    var orig=el.getAttribute('data-original'),name=nameOf(el);
+    if(!orig||!name||!/tildacdn\./.test(orig))return;
+    var img=el.querySelector('img.fz-seoimg');
+    if(img&&img.getAttribute('data-from')===orig)return;
+    if(!img){
+      var cs=getComputedStyle(el);
+      img=document.createElement('img');
+      img.className='fz-seoimg';
+      img.loading='lazy';
+      img.decoding='async';
+      if(cs.position==='static')el.style.position='relative';
+      img.style.cssText='position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;margin:0;border:0;border-radius:inherit;pointer-events:none;object-fit:'+(cs.backgroundSize==='contain'?'contain':'cover')+';object-position:'+cs.backgroundPosition;
+      img.onerror=function(){var o=this.getAttribute('data-from');if(this.src!==o)this.src=o;else this.remove()};
+      el.appendChild(img);
+    }
+    var item=el.closest('.t-slds__item'),i=item?parseInt(item.getAttribute('data-slide-index'),10):1;
+    img.setAttribute('data-from',orig);
+    img.alt=name+(i>1?', фото '+i:'');
+    img.src=bigSrc(orig);
+  }
+  var timer=0;
+  function run(){timer=0;var a=document.querySelectorAll(SLIDES);for(var i=0;i<a.length;i++)put(a[i])}
+  function plan(){if(!timer)timer=setTimeout(run,300)}
+  function start(){
+    run();
+    new MutationObserver(plan).observe(document.body,{childList:true,subtree:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+;
+/* FZ-SEOIMG-END */
