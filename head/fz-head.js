@@ -615,10 +615,41 @@
     img.alt=name+(i>1?', фото '+i:'');
     img.src=bigSrc(orig);
   }
+  /* пока слайдер не построен (так страницу видит Google): картинки из данных товара, что лежат в самой странице /tproduct/ */
+  function fromData(){
+    var ph=document.querySelector('.js-store-product .js-store-prod-slider .js-product-img');
+    if(!ph||ph.querySelector('img.fz-seoimg'))return;
+    var box=ph.closest('.js-store-product');
+    if(box.querySelector('.t-slds__bgimg'))return;
+    var name=nameOf(ph),list=null;
+    for(var i=0;i<document.scripts.length&&!list;i++){
+      var t=document.scripts[i].textContent;
+      if(t.indexOf('var product = {')<0)continue;
+      var m=/"gallery":(\[[^\[\]]*\])/.exec(t);
+      if(m){try{list=JSON.parse(m[1])}catch(e){}}
+    }
+    if(!name||!list)return;
+    if(getComputedStyle(ph).position==='static')ph.style.position='relative';
+    list.forEach(function(g,n){
+      var u=g&&g.img;
+      if(!u||!/tildacdn\./.test(u))return;
+      if(u.indexOf('//')===0)u='https:'+u;
+      var img=document.createElement('img');
+      img.className='fz-seoimg';
+      img.decoding='async';
+      img.style.cssText='position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;margin:0;border:0;pointer-events:none;object-fit:cover;z-index:'+(list.length-n);
+      img.setAttribute('data-from',u);
+      img.alt=name+(n?', фото '+(n+1):'');
+      img.onerror=function(){var o=this.getAttribute('data-from');if(this.src!==o)this.src=o;else this.remove()};
+      img.src=bigSrc(u);
+      ph.appendChild(img);
+    });
+  }
   var timer=0;
   function run(){timer=0;var a=document.querySelectorAll(SLIDES);for(var i=0;i<a.length;i++)put(a[i])}
   function plan(){if(!timer)timer=setTimeout(run,300)}
   function start(){
+    try{fromData()}catch(e){}
     run();
     new MutationObserver(plan).observe(document.body,{childList:true,subtree:true});
   }
