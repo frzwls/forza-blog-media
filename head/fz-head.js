@@ -669,8 +669,20 @@
   var TXT=' Доставляем по всему Казахстану: Алматы, Астана, Шымкент и другие города.';
   var SEL='p.fzd-intro,p.fzp-intro,p.fzb-intro';
   var timer=0;
+  /* FZD берёт модель из <b>, а у части товаров в описании <strong> -> подставляется всё название; срезаем «21" кованые диски для » */
+  var RX=/^\s*\d{2}\s*["″”']?\s*кованые\s+диски\s+для\s+/i;
+  function fixModel(){
+    var b=document.querySelectorAll('p.fzd-intro b');
+    for(var i=0;i<b.length;i++)if(RX.test(b[i].textContent))b[i].textContent=b[i].textContent.replace(RX,'');
+    var en=document.querySelectorAll('p.fzd-intro-en');
+    for(var j=0;j<en.length;j++){
+      var m=en[j].textContent.match(/^(\s*Forged wheels for\s+)([\s\S]*)$/);
+      if(m&&RX.test(m[2]))en[j].textContent=m[1]+m[2].replace(RX,'');
+    }
+  }
   function run(){
     timer=0;
+    fixModel();
     var a=document.querySelectorAll(SEL);
     for(var i=0;i<a.length;i++){
       var p=a[i];
