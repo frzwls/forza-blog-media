@@ -663,3 +663,27 @@
 })();
 ;
 /* FZ-SEOIMG-END */
+/* FZ-GEO-START: города доставки продолжением вступления описания товара (поиск по городам) */
+(function(){
+  if(window.__fzGeo)return;window.__fzGeo=true;
+  var TXT=' Доставляем по всему Казахстану: Алматы, Астана, Шымкент и другие города.';
+  var SEL='p.fzd-intro,p.fzp-intro,p.fzb-intro';
+  var timer=0;
+  function run(){
+    timer=0;
+    var a=document.querySelectorAll(SEL);
+    for(var i=0;i<a.length;i++){
+      var p=a[i];
+      if(p.querySelector('.fz-geo')||p.textContent.indexOf('Доставляем по всему Казахстану')>=0)continue;
+      var s=document.createElement('span');
+      s.className='fz-geo';
+      s.textContent=TXT;
+      p.appendChild(s);
+    }
+  }
+  function plan(){if(!timer)timer=setTimeout(run,250)}
+  function start(){run();new MutationObserver(plan).observe(document.body,{childList:true,subtree:true})}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+;
+/* FZ-GEO-END */
