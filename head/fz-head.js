@@ -595,9 +595,17 @@
   }
   /* галереи (авто 874912348, мото 4558590803, машины на главной 2315791193): в alt - что это фото на наших дисках */
   var GAL=/^rec(874912348|4558590803|2315791193)$/;
+  /* каталог Forza (/catalog 281715456 и 281639615, каталог на главной 2315781963): бренд в alt */
+  var CAT=/^rec(281715456|281639615|2315781963)$/;
   function altOf(el,name,i){
-    var r=el.closest('[id^="rec"]');
-    return name+(r&&GAL.test(r.id)?' на кованых дисках Forza Wheels':'')+(i>1?', фото '+i:'');
+    var r=el.closest('[id^="rec"]'),id=r?r.id:'';
+    return name+(GAL.test(id)?' на кованых дисках Forza Wheels':CAT.test(id)?' - Forza Wheels':'')+(i>1?', фото '+i:'');
+  }
+  /* лёгкая webp 900 для экрана + оригинал как крупный вариант (его берут Retina-экраны и Google Картинки) */
+  function setSrc(img,orig){
+    var s=bigSrc(orig);
+    img.src=s;
+    if(s!==orig){img.srcset=s+' 900w, '+orig+' 1600w';img.sizes='(max-width:960px) 100vw, 560px'}
   }
   function put(el){
     if(el.closest('.t-slds__thumbsbullet'))return;
@@ -613,13 +621,13 @@
       img.decoding='async';
       if(cs.position==='static')el.style.position='relative';
       img.style.cssText='position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;margin:0;border:0;border-radius:inherit;pointer-events:none;object-fit:'+(cs.backgroundSize==='contain'?'contain':'cover')+';object-position:'+cs.backgroundPosition;
-      img.onerror=function(){var o=this.getAttribute('data-from');if(this.src!==o)this.src=o;else this.remove()};
+      img.onerror=function(){var o=this.getAttribute('data-from');this.removeAttribute('srcset');if(this.src!==o)this.src=o;else this.remove()};
       el.appendChild(img);
     }
     var item=el.closest('.t-slds__item'),i=item?parseInt(item.getAttribute('data-slide-index'),10):1;
     img.setAttribute('data-from',orig);
     img.alt=altOf(el,name,i);
-    img.src=bigSrc(orig);
+    setSrc(img,orig);
   }
   /* пока слайдер не построен (так страницу видит Google): картинки из данных товара, что лежат в самой странице /tproduct/ */
   function fromData(){
@@ -646,8 +654,8 @@
       img.style.cssText='position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;margin:0;border:0;pointer-events:none;object-fit:cover;z-index:'+(list.length-n);
       img.setAttribute('data-from',u);
       img.alt=altOf(ph,name,n+1);
-      img.onerror=function(){var o=this.getAttribute('data-from');if(this.src!==o)this.src=o;else this.remove()};
-      img.src=bigSrc(u);
+      img.onerror=function(){var o=this.getAttribute('data-from');this.removeAttribute('srcset');if(this.src!==o)this.src=o;else this.remove()};
+      setSrc(img,u);
       ph.appendChild(img);
     });
   }
