@@ -593,6 +593,12 @@
     var n=box&&box.querySelector('.js-store-prod-name,.js-product-name');
     return n?n.textContent.replace(/\s+/g,' ').trim():'';
   }
+  /* галереи (авто 874912348, мото 4558590803, машины на главной 2315791193): в alt - что это фото на наших дисках */
+  var GAL=/^rec(874912348|4558590803|2315791193)$/;
+  function altOf(el,name,i){
+    var r=el.closest('[id^="rec"]');
+    return name+(r&&GAL.test(r.id)?' на кованых дисках Forza Wheels':'')+(i>1?', фото '+i:'');
+  }
   function put(el){
     if(el.closest('.t-slds__thumbsbullet'))return;
     var orig=el.getAttribute('data-original'),name=nameOf(el);
@@ -612,7 +618,7 @@
     }
     var item=el.closest('.t-slds__item'),i=item?parseInt(item.getAttribute('data-slide-index'),10):1;
     img.setAttribute('data-from',orig);
-    img.alt=name+(i>1?', фото '+i:'');
+    img.alt=altOf(el,name,i);
     img.src=bigSrc(orig);
   }
   /* пока слайдер не построен (так страницу видит Google): картинки из данных товара, что лежат в самой странице /tproduct/ */
@@ -639,7 +645,7 @@
       img.decoding='async';
       img.style.cssText='position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;margin:0;border:0;pointer-events:none;object-fit:cover;z-index:'+(list.length-n);
       img.setAttribute('data-from',u);
-      img.alt=name+(n?', фото '+(n+1):'');
+      img.alt=altOf(ph,name,n+1);
       img.onerror=function(){var o=this.getAttribute('data-from');if(this.src!==o)this.src=o;else this.remove()};
       img.src=bigSrc(u);
       ph.appendChild(img);
