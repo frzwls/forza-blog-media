@@ -610,7 +610,8 @@
   function put(el){
     if(el.closest('.t-slds__thumbsbullet'))return;
     var orig=el.getAttribute('data-original'),name=nameOf(el);
-    if(!orig||!name||!/tildacdn\./.test(orig))return;
+    var isTry=/forza-blog-media\/tryon\//.test(orig||'');
+    if(!orig||!name||(!/tildacdn\./.test(orig)&&!isTry))return;
     var img=el.querySelector('img.fz-seoimg');
     if(img&&img.getAttribute('data-from')===orig)return;
     if(!img){
@@ -626,7 +627,7 @@
     }
     var item=el.closest('.t-slds__item'),i=item?parseInt(item.getAttribute('data-slide-index'),10):1;
     img.setAttribute('data-from',orig);
-    img.alt=altOf(el,name,i);
+    img.alt=isTry?('Кованые диски на '+name.replace(/^[\d\/]+\s*["\u2033\u201d]?\s*КОВАНЫЕ ДИСКИ ДЛЯ\s+/i,'')+' - визуализация, Forza Wheels'):altOf(el,name,i);
     setSrc(img,orig);
   }
   /* пока слайдер не построен (так страницу видит Google): картинки из данных товара, что лежат в самой странице /tproduct/ */
@@ -708,7 +709,9 @@
 ;
 /* FZ-GEO-END */
 
-/* FZ-TRYON-START: визуализация «диск на автомобиле» в карточке товара каталога (пилот; картинки лежат в forza-blog-media/tryon) */
+/* FZ-TRYON-START: визуализация «диск на автомобиле» - последний слайд в галерее товара каталога (пилот; картинки в forza-blog-media/tryon).
+   Слайд добавляется в данные товара ДО того, как Tilda строит галерею (обёртка t_store_drawProdPopup_drawGallery).
+   Запасной вариант: если галерея построена без обёртки - блок в описании после «Размеры колёс». */
 (function(){
   if(window.__fzTryon)return;window.__fzTryon=true;
   var BASE='https://cdn.jsdelivr.net/gh/frzwls/forza-blog-media@0e32f057e53905c2678042e6201ef4a56357bf84/tryon/';
@@ -717,26 +720,51 @@
     '523983580964':{car:'Range Rover L460 2026',w:1536,h:1024},
     '214584949314':{car:'Lexus LX600 2026',w:1536,h:1024}
   };
-  var CSS='.fz-tryon{margin:22px 0 0;padding-top:20px;border-top:1px solid #262626}'+
+  var CSS='.t-slds__bgimg[data-original*="/tryon/"]{background-size:contain!important;background-color:#141414}'+
+    '.fz-tryon{margin:22px 0 0;padding-top:20px;border-top:1px solid #262626;font-family:"Noto Sans",Arial,sans-serif}'+
     '.fz-tryon-head{font-size:13.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#6b6b6b;margin:0 0 13px}'+
     '.fz-tryon img{display:block;width:100%;height:auto;border-radius:12px}'+
     '.fz-tryon-cap{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:#6b6b6b}';
+  function addCss(){if(document.getElementById('fz-tryon-css'))return;var st=document.createElement('style');st.id='fz-tryon-css';st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}
+  /* 1) обёртка: добавить картинку в gallery товара */
+  function wrap(){
+    var f=window.t_store_drawProdPopup_drawGallery;
+    if(typeof f!=='function'||f.__fzTryon)return typeof f==='function';
+    var w=function(){
+      var a=arguments,p=null;
+      for(var i=0;i<a.length;i++){var o=a[i];if(o&&typeof o==='object'&&('gallery' in o)&&('uid' in o)){p=o;break}}
+      try{
+        if(p&&MAP[String(p.uid)]&&typeof p.gallery==='string'){
+          var arr=JSON.parse(p.gallery);
+          if(!arr.some(function(x){return x&&/\/tryon\//.test(x.img||'')})){
+            arr.push({img:BASE+p.uid+'.jpg'});
+            p.gallery=JSON.stringify(arr);
+          }
+        }
+      }catch(e){}
+      return f.apply(this,a);
+    };
+    w.__fzTryon=true;
+    window.t_store_drawProdPopup_drawGallery=w;
+    return true;
+  }
+  /* 2) запасной блок в описании */
   var timer=0;
   function uidNow(){var m=/\/tproduct\/\d+-(\d+)-?/.exec(location.pathname);return m?m[1]:''}
-  function run(){
+  function fallback(){
     timer=0;
     var uid=uidNow(),d=MAP[uid];
     var old=document.querySelectorAll('.fz-tryon');
-    for(var i=0;i<old.length;i++)if(!d||old[i].getAttribute('data-uid')!==uid)old[i].remove();
-    if(!d||document.querySelector('.fz-tryon[data-uid="'+uid+'"]'))return;
+    var inSlider=!!document.querySelector('.t-slds__bgimg[data-original*="/tryon/"]');
+    for(var i=0;i<old.length;i++)if(!d||inSlider||old[i].getAttribute('data-uid')!==uid)old[i].remove();
+    if(!d||inSlider||document.querySelector('.fz-tryon[data-uid="'+uid+'"]'))return;
     var roots=document.querySelectorAll('.js-store-product'),root=null;
     for(var r=0;r<roots.length;r++)if(roots[r].offsetParent){root=roots[r];break}
-    if(!root)return;
+    if(!root||!root.querySelector('.t-slds__item'))return;
     var heads=root.querySelectorAll('.fzd-section .fzd-head'),anchor=null;
     for(var h=0;h<heads.length;h++)if(/Размеры колёс/i.test(heads[h].textContent))anchor=heads[h].closest('.fzd-section');
     if(!anchor)anchor=root.querySelector('.fzd-intro-en');
     if(!anchor)return;
-    if(!document.getElementById('fz-tryon-css')){var st=document.createElement('style');st.id='fz-tryon-css';st.textContent=CSS;document.head.appendChild(st)}
     var f=document.createElement('div');
     f.className='fz-tryon';f.setAttribute('data-uid',uid);
     f.innerHTML='<p class="fz-tryon-head">Диск на автомобиле</p>'+
@@ -744,8 +772,11 @@
       '<p class="fz-tryon-cap">Визуализация: диск на '+d.car+'. Изображение создано нейросетью, детали автомобиля могут отличаться.</p>';
     anchor.parentNode.insertBefore(f,anchor.nextSibling);
   }
-  function plan(){if(!timer)timer=setTimeout(run,300)}
-  function start(){run();new MutationObserver(plan).observe(document.body,{childList:true,subtree:true});window.addEventListener('popstate',plan);document.addEventListener('click',plan,true)}
+  function plan(){if(!timer)timer=setTimeout(fallback,1500)}
+  addCss();
+  /* ждём, пока Tilda определит функцию, и оборачиваем её сразу */
+  var tries=0,iv=setInterval(function(){if(wrap()||++tries>2000)clearInterval(iv)},10);
+  function start(){wrap();fallback();new MutationObserver(plan).observe(document.body,{childList:true,subtree:true});window.addEventListener('popstate',plan);document.addEventListener('click',plan,true)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 ;
