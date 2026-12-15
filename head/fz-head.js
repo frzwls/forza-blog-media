@@ -707,3 +707,46 @@
 })();
 ;
 /* FZ-GEO-END */
+
+/* FZ-TRYON-START: визуализация «диск на автомобиле» в карточке товара каталога (пилот; картинки лежат в forza-blog-media/tryon) */
+(function(){
+  if(window.__fzTryon)return;window.__fzTryon=true;
+  var BASE='https://cdn.jsdelivr.net/gh/frzwls/forza-blog-media@0e32f057e53905c2678042e6201ef4a56357bf84/tryon/';
+  var MAP={
+    '622684032794':{car:'BMW M5 G90 2026',w:1536,h:1024},
+    '523983580964':{car:'Range Rover L460 2026',w:1536,h:1024},
+    '214584949314':{car:'Lexus LX600 2026',w:1536,h:1024}
+  };
+  var CSS='.fz-tryon{margin:22px 0 0;padding-top:20px;border-top:1px solid #262626}'+
+    '.fz-tryon-head{font-size:13.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#6b6b6b;margin:0 0 13px}'+
+    '.fz-tryon img{display:block;width:100%;height:auto;border-radius:12px}'+
+    '.fz-tryon-cap{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:#6b6b6b}';
+  var timer=0;
+  function uidNow(){var m=/\/tproduct\/\d+-(\d+)-?/.exec(location.pathname);return m?m[1]:''}
+  function run(){
+    timer=0;
+    var uid=uidNow(),d=MAP[uid];
+    var old=document.querySelectorAll('.fz-tryon');
+    for(var i=0;i<old.length;i++)if(!d||old[i].getAttribute('data-uid')!==uid)old[i].remove();
+    if(!d||document.querySelector('.fz-tryon[data-uid="'+uid+'"]'))return;
+    var roots=document.querySelectorAll('.js-store-product'),root=null;
+    for(var r=0;r<roots.length;r++)if(roots[r].offsetParent){root=roots[r];break}
+    if(!root)return;
+    var heads=root.querySelectorAll('.fzd-section .fzd-head'),anchor=null;
+    for(var h=0;h<heads.length;h++)if(/Размеры колёс/i.test(heads[h].textContent))anchor=heads[h].closest('.fzd-section');
+    if(!anchor)anchor=root.querySelector('.fzd-intro-en');
+    if(!anchor)return;
+    if(!document.getElementById('fz-tryon-css')){var st=document.createElement('style');st.id='fz-tryon-css';st.textContent=CSS;document.head.appendChild(st)}
+    var f=document.createElement('div');
+    f.className='fz-tryon';f.setAttribute('data-uid',uid);
+    f.innerHTML='<p class="fz-tryon-head">Диск на автомобиле</p>'+
+      '<img loading="lazy" decoding="async" width="'+d.w+'" height="'+d.h+'" src="'+BASE+uid+'.jpg" alt="Кованые диски на '+d.car+' - визуализация, Forza Wheels">'+
+      '<p class="fz-tryon-cap">Визуализация: диск на '+d.car+'. Изображение создано нейросетью, детали автомобиля могут отличаться.</p>';
+    anchor.parentNode.insertBefore(f,anchor.nextSibling);
+  }
+  function plan(){if(!timer)timer=setTimeout(run,300)}
+  function start(){run();new MutationObserver(plan).observe(document.body,{childList:true,subtree:true});window.addEventListener('popstate',plan);document.addEventListener('click',plan,true)}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+;
+/* FZ-TRYON-END */
