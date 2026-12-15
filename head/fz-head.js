@@ -610,7 +610,7 @@
   function put(el){
     if(el.closest('.t-slds__thumbsbullet'))return;
     var orig=el.getAttribute('data-original'),name=nameOf(el);
-    var isTry=/forza-blog-media\/tryon\//.test(orig||'');
+    var isTry=/forza-blog-media[^\/]*\/tryon\/\d+\.jpg/.test(orig||'');
     if(!orig||!name||(!/tildacdn\./.test(orig)&&!isTry))return;
     var img=el.querySelector('img.fz-seoimg');
     if(img&&img.getAttribute('data-from')===orig)return;
