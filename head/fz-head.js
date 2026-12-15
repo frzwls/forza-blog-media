@@ -710,7 +710,7 @@
 /* FZ-GEO-END */
 
 /* FZ-TRYON-START: визуализация «диск на автомобиле» - последний слайд в галерее товара каталога (пилот; картинки в forza-blog-media/tryon).
-   Слайд добавляется в данные товара ДО того, как Tilda строит галерею (обёртка t_store_drawProdPopup_drawGallery).
+   Слайд добавляется в данные товара ДО того, как Tilda строит галерею (обёртка t_store__initDefaultGallery).
    Запасной вариант: если галерея построена без обёртки - блок в описании после «Размеры колёс». */
 (function(){
   if(window.__fzTryon)return;window.__fzTryon=true;
@@ -726,26 +726,23 @@
     '.fz-tryon img{display:block;width:100%;height:auto;border-radius:12px}'+
     '.fz-tryon-cap{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:#6b6b6b}';
   function addCss(){if(document.getElementById('fz-tryon-css'))return;var st=document.createElement('style');st.id='fz-tryon-css';st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}
-  /* 1) обёртка: добавить картинку в gallery товара */
+  /* 1) обёртка: Tilda строит галерею товара функцией t_store__initDefaultGallery({recid,el_popup,product,options,galleryArr}) -
+        добавляем в galleryArr картинку примерки, и Tilda сама рисует слайд, миниатюру и точку */
   function wrap(){
-    var f=window.t_store_drawProdPopup_drawGallery;
-    if(typeof f!=='function'||f.__fzTryon)return typeof f==='function';
-    var w=function(){
-      var a=arguments,p=null;
-      for(var i=0;i<a.length;i++){var o=a[i];if(o&&typeof o==='object'&&('gallery' in o)&&('uid' in o)){p=o;break}}
+    var f=window.t_store__initDefaultGallery;
+    if(typeof f!=='function')return false;
+    if(f.__fzTryon)return true;
+    var w=function(t){
       try{
-        if(p&&MAP[String(p.uid)]&&typeof p.gallery==='string'){
-          var arr=JSON.parse(p.gallery);
-          if(!arr.some(function(x){return x&&/\/tryon\//.test(x.img||'')})){
-            arr.push({img:BASE+p.uid+'.jpg'});
-            p.gallery=JSON.stringify(arr);
-          }
+        var uid=t&&t.product?String(t.product.uid):'',d=MAP[uid];
+        if(d&&Array.isArray(t.galleryArr)&&!t.galleryArr.some(function(x){return x&&/\/tryon\//.test(x.img||'')})){
+          t.galleryArr.push({img:BASE+uid+'.jpg',alt:'Кованые диски на '+d.car+' - визуализация, Forza Wheels'});
         }
       }catch(e){}
-      return f.apply(this,a);
+      return f.apply(this,arguments);
     };
     w.__fzTryon=true;
-    window.t_store_drawProdPopup_drawGallery=w;
+    window.t_store__initDefaultGallery=w;
     return true;
   }
   /* 2) запасной блок в описании */
